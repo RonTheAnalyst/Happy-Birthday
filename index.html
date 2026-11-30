@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Happy Birthday Rumi!</title>
+    <title>Happy Birthday Zenil!</title>
     <!-- Premium Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
@@ -134,7 +134,7 @@
         <div class="card">
             <div class="star">✨</div>
             <h1>Happy Birthday,</h1>
-            <span class="name">Rumi!</span>
+            <span class="name">Zenil!</span>
             <p>Happy birthday bete, enjoy your day, aaram se maje kar. <br><br>Stay as you are, believe in yourself, jyada stress-struss ki jarurat nahi, baaki hai toh tu dayan hiiiii aur mein toh wahi condescending aadmi.</p>
             
             <button class="btn" onclick="celebrate()">Launch Celebration 🎉</button>
@@ -161,8 +161,84 @@
             container.style.transition = 'none';
         });
 
-        // --- 2. Upgraded Fireworks Confetti ---
+        // --- 2. Built-in Happy Birthday Melody (Web Audio API) ---
+        let isPlaying = false;
+
+        function playHappyBirthday() {
+            if (isPlaying) return;
+            isPlaying = true;
+
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            const ctx = new AudioContext();
+
+            const notes = [
+                // Happy Birthday to you
+                { freq: 392.00, dur: 0.30 }, // G4
+                { freq: 392.00, dur: 0.20 }, // G4
+                { freq: 440.00, dur: 0.50 }, // A4
+                { freq: 392.00, dur: 0.50 }, // G4
+                { freq: 523.25, dur: 0.50 }, // C5
+                { freq: 493.88, dur: 0.90 }, // B4
+
+                // Happy Birthday to you
+                { freq: 392.00, dur: 0.30 }, // G4
+                { freq: 392.00, dur: 0.20 }, // G4
+                { freq: 440.00, dur: 0.50 }, // A4
+                { freq: 392.00, dur: 0.50 }, // G4
+                { freq: 587.33, dur: 0.50 }, // D5
+                { freq: 523.25, dur: 0.90 }, // C5
+
+                // Happy Birthday dear Zenil
+                { freq: 392.00, dur: 0.30 }, // G4
+                { freq: 392.00, dur: 0.20 }, // G4
+                { freq: 783.99, dur: 0.50 }, // G5
+                { freq: 659.25, dur: 0.50 }, // E5
+                { freq: 523.25, dur: 0.50 }, // C5
+                { freq: 493.88, dur: 0.50 }, // B4
+                { freq: 440.00, dur: 0.80 }, // A4
+
+                // Happy Birthday to you
+                { freq: 698.46, dur: 0.30 }, // F5
+                { freq: 698.46, dur: 0.20 }, // F5
+                { freq: 659.25, dur: 0.50 }, // E5
+                { freq: 523.25, dur: 0.50 }, // C5
+                { freq: 587.33, dur: 0.50 }, // D5
+                { freq: 523.25, dur: 1.00 }  // C5
+            ];
+
+            let currentTime = ctx.currentTime + 0.05;
+
+            notes.forEach(note => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+
+                osc.type = 'triangle'; // Warm music-box tone
+                osc.frequency.setValueAtTime(note.freq, currentTime);
+
+                gain.gain.setValueAtTime(0.001, currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.25, currentTime + 0.03);
+                gain.gain.exponentialRampToValueAtTime(0.001, currentTime + note.dur);
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                osc.start(currentTime);
+                osc.stop(currentTime + note.dur);
+
+                currentTime += note.dur + 0.04;
+            });
+
+            const totalDurationMs = (currentTime - ctx.currentTime) * 1000;
+            setTimeout(() => {
+                isPlaying = false;
+                ctx.close();
+            }, totalDurationMs);
+        }
+
+        // --- 3. Upgraded Fireworks Confetti + Music ---
         function celebrate() {
+            playHappyBirthday();
+
             const duration = 5 * 1000;
             const animationEnd = Date.now() + duration;
             const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
