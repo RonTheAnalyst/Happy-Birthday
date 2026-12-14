@@ -70,12 +70,12 @@
             margin-bottom: 1rem;
             letter-spacing: -2px;
             filter: drop-shadow(0px 4px 8px rgba(255, 65, 108, 0.3));
-            transition: transform 0.18s cubic-bezier(0.175, 0.885, 0.32, 1.275), filter 0.18s ease;
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), filter 0.25s ease;
         }
 
-        .name.trumpet-hit {
-            transform: scale(1.14) rotate(-2deg);
-            filter: drop-shadow(0px 8px 20px rgba(255, 65, 108, 0.75));
+        .name.swell {
+            transform: scale(1.08);
+            filter: drop-shadow(0px 6px 16px rgba(255, 65, 108, 0.55));
         }
 
         p {
@@ -164,75 +164,63 @@
             container.style.transition = 'none';
         });
 
-        // --- 2. Instrument Synthesizers (Soft Music Box vs. Bold Brass Trumpet) ---
+        // --- 2. Cohesive Brass Ensemble ("Happy Birthday" solo horn -> "VI-HAAN" full horn section swell) ---
         let isPlaying = false;
 
-        function playMusicBoxNote(ctx, freq, startTime, duration) {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
+        function playHornVoice(ctx, freq, startTime, duration, maxGain, cutoffPeak) {
+            // Blend a warm triangle core with a filtered sawtooth for a smooth, cohesive horn tone
+            const bodyOsc = ctx.createOscillator();
+            const brassOsc = ctx.createOscillator();
+            bodyOsc.type = 'triangle';
+            brassOsc.type = 'sawtooth';
 
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(freq, startTime);
+            bodyOsc.frequency.setValueAtTime(freq, startTime);
+            brassOsc.frequency.setValueAtTime(freq * 1.002, startTime);
 
-            // Soft, gentle chime so the trumpet stands out dramatically
-            gain.gain.setValueAtTime(0.001, startTime);
-            gain.gain.exponentialRampToValueAtTime(0.14, startTime + 0.02);
-            gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
-
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-
-            osc.start(startTime);
-            osc.stop(startTime + duration);
-        }
-
-        function playTrumpetNote(ctx, freq, startTime, duration) {
-            // Dual sawtooth oscillators slightly detuned for a bold, realistic brass horn timbre
-            const osc1 = ctx.createOscillator();
-            const osc2 = ctx.createOscillator();
-            osc1.type = 'sawtooth';
-            osc2.type = 'sawtooth';
-            osc1.frequency.setValueAtTime(freq, startTime);
-            osc2.frequency.setValueAtTime(freq * 1.004, startTime); // Subtle brass chorus
-
-            // Brass filter envelope: starts warm and "flares" bright like a trumpet blast
             const filter = ctx.createBiquadFilter();
             filter.type = 'lowpass';
-            filter.Q.setValueAtTime(2.5, startTime);
-            filter.frequency.setValueAtTime(350, startTime);
-            filter.frequency.exponentialRampToValueAtTime(2900, startTime + 0.08);
-            filter.frequency.exponentialRampToValueAtTime(1900, startTime + duration);
+            filter.Q.setValueAtTime(1.5, startTime);
+            filter.frequency.setValueAtTime(420, startTime);
+            filter.frequency.exponentialRampToValueAtTime(cutoffPeak, startTime + 0.09);
+            filter.frequency.exponentialRampToValueAtTime(cutoffPeak * 0.72, startTime + duration);
 
-            // Subtle vibrato on longer held notes ("-HAAN!")
-            if (duration > 0.6) {
+            // Gentle vibrato on held notes
+            if (duration > 0.65) {
                 const lfo = ctx.createOscillator();
                 const lfoGain = ctx.createGain();
-                lfo.frequency.setValueAtTime(5.5, startTime);
+                lfo.frequency.setValueAtTime(5.0, startTime);
                 lfoGain.gain.setValueAtTime(0, startTime);
-                lfoGain.gain.linearRampToValueAtTime(5, startTime + 0.25); // Vibrato kicks in after attack
+                lfoGain.gain.linearRampToValueAtTime(3.5, startTime + 0.25);
                 lfo.connect(lfoGain);
-                lfoGain.connect(osc1.frequency);
-                lfoGain.connect(osc2.frequency);
+                lfoGain.connect(bodyOsc.frequency);
+                lfoGain.connect(brassOsc.frequency);
                 lfo.start(startTime);
                 lfo.stop(startTime + duration);
             }
 
-            // Punchy brass volume envelope
-            const gain = ctx.createGain();
-            gain.gain.setValueAtTime(0.001, startTime);
-            gain.gain.linearRampToValueAtTime(0.28, startTime + 0.045); // Crisp brass tongue attack
-            gain.gain.setValueAtTime(0.24, startTime + duration - 0.08);
-            gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+            const bodyGain = ctx.createGain();
+            bodyGain.gain.setValueAtTime(0.65, startTime);
 
-            osc1.connect(filter);
-            osc2.connect(filter);
-            filter.connect(gain);
-            gain.connect(ctx.destination);
+            const brassGain = ctx.createGain();
+            brassGain.gain.setValueAtTime(0.45, startTime);
 
-            osc1.start(startTime);
-            osc2.start(startTime);
-            osc1.stop(startTime + duration);
-            osc2.stop(startTime + duration);
+            const masterGain = ctx.createGain();
+            masterGain.gain.setValueAtTime(0.001, startTime);
+            masterGain.gain.linearRampToValueAtTime(maxGain, startTime + 0.055);
+            masterGain.gain.setValueAtTime(maxGain * 0.88, startTime + duration - 0.07);
+            masterGain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+            bodyOsc.connect(bodyGain);
+            brassOsc.connect(brassGain);
+            bodyGain.connect(filter);
+            brassGain.connect(filter);
+            filter.connect(masterGain);
+            masterGain.connect(ctx.destination);
+
+            bodyOsc.start(startTime);
+            brassOsc.start(startTime);
+            bodyOsc.stop(startTime + duration);
+            brassOsc.stop(startTime + duration);
         }
 
         function playHappyBirthday() {
@@ -242,58 +230,65 @@
             const AudioContext = window.AudioContext || window.webkitAudioContext;
             const ctx = new AudioContext();
 
-            // instrument: 'chime' for "Happy Birthday", 'trumpet' for "VI-HAAN!"
+            // Seamless legato flow: "Happy Birthday" plays on a warm solo horn,
+            // and "VI-HAAN" swells with a matching 3-part brass harmony in the exact same tone.
             const notes = [
-                // Line 1: Hap-py Birth-day ... [TRUMPET] VI-HAAN!
-                { freq: 392.00, dur: 0.28, gap: 0.03, instrument: 'chime' },   // Hap-
-                { freq: 392.00, dur: 0.18, gap: 0.03, instrument: 'chime' },   // -py
-                { freq: 440.00, dur: 0.45, gap: 0.03, instrument: 'chime' },   // Birth-
-                { freq: 392.00, dur: 0.45, gap: 0.16, instrument: 'chime' },   // -day
-                { freq: 523.25, dur: 0.50, gap: 0.04, instrument: 'trumpet' }, // VI-
-                { freq: 493.88, dur: 0.95, gap: 0.20, instrument: 'trumpet' }, // -HAAN!
+                // Line 1: Hap-py Birth-day VI-HAAN!
+                { freq: 392.00, dur: 0.30, gap: 0.03, swell: false },                        // Hap-
+                { freq: 392.00, dur: 0.20, gap: 0.03, swell: false },                        // -py
+                { freq: 440.00, dur: 0.48, gap: 0.03, swell: false },                        // Birth-
+                { freq: 392.00, dur: 0.48, gap: 0.05, swell: false },                        // -day
+                { freq: 523.25, dur: 0.52, gap: 0.03, swell: true, harmony: [392.00, 659.25] }, // VI- (G4 + C5 + E5)
+                { freq: 493.88, dur: 0.92, gap: 0.14, swell: true, harmony: [392.00, 587.33] }, // -HAAN! (G4 + B4 + D5)
 
-                // Line 2: Hap-py Birth-day ... [TRUMPET] VI-HAAN!
-                { freq: 392.00, dur: 0.28, gap: 0.03, instrument: 'chime' },   // Hap-
-                { freq: 392.00, dur: 0.18, gap: 0.03, instrument: 'chime' },   // -py
-                { freq: 440.00, dur: 0.45, gap: 0.03, instrument: 'chime' },   // Birth-
-                { freq: 392.00, dur: 0.45, gap: 0.16, instrument: 'chime' },   // -day
-                { freq: 587.33, dur: 0.50, gap: 0.04, instrument: 'trumpet' }, // VI-
-                { freq: 523.25, dur: 0.95, gap: 0.20, instrument: 'trumpet' }, // -HAAN!
+                // Line 2: Hap-py Birth-day VI-HAAN!
+                { freq: 392.00, dur: 0.30, gap: 0.03, swell: false },                        // Hap-
+                { freq: 392.00, dur: 0.20, gap: 0.03, swell: false },                        // -py
+                { freq: 440.00, dur: 0.48, gap: 0.03, swell: false },                        // Birth-
+                { freq: 392.00, dur: 0.48, gap: 0.05, swell: false },                        // -day
+                { freq: 587.33, dur: 0.52, gap: 0.03, swell: true, harmony: [392.00, 783.99] }, // VI- (G4 + D5 + G5)
+                { freq: 523.25, dur: 0.92, gap: 0.14, swell: true, harmony: [392.00, 659.25] }, // -HAAN! (G4 + C5 + E5)
 
-                // Line 3: Hap-py Birth-day ... [TRUMPET] VI-I-HAAN!
-                { freq: 392.00, dur: 0.28, gap: 0.03, instrument: 'chime' },   // Hap-
-                { freq: 392.00, dur: 0.18, gap: 0.03, instrument: 'chime' },   // -py
-                { freq: 783.99, dur: 0.48, gap: 0.03, instrument: 'chime' },   // Birth-
-                { freq: 659.25, dur: 0.48, gap: 0.16, instrument: 'chime' },   // -day
-                { freq: 523.25, dur: 0.42, gap: 0.03, instrument: 'trumpet' }, // VI-
-                { freq: 493.88, dur: 0.42, gap: 0.03, instrument: 'trumpet' }, // -I-
-                { freq: 440.00, dur: 1.00, gap: 0.20, instrument: 'trumpet' }, // -HAAN!
+                // Line 3: Hap-py Birth-day VI-I-HAAN!
+                { freq: 392.00, dur: 0.30, gap: 0.03, swell: false },                        // Hap-
+                { freq: 392.00, dur: 0.20, gap: 0.03, swell: false },                        // -py
+                { freq: 783.99, dur: 0.48, gap: 0.03, swell: false },                        // Birth-
+                { freq: 659.25, dur: 0.48, gap: 0.05, swell: false },                        // -day
+                { freq: 523.25, dur: 0.44, gap: 0.03, swell: true, harmony: [329.63, 659.25] }, // VI-
+                { freq: 493.88, dur: 0.44, gap: 0.03, swell: true, harmony: [293.66, 587.33] }, // -I-
+                { freq: 440.00, dur: 0.95, gap: 0.14, swell: true, harmony: [349.23, 523.25] }, // -HAAN!
 
-                // Line 4: Hap-py Birth-day ... [TRUMPET] VI-HAAN!
-                { freq: 698.46, dur: 0.28, gap: 0.03, instrument: 'chime' },   // Hap-
-                { freq: 698.46, dur: 0.18, gap: 0.03, instrument: 'chime' },   // -py
-                { freq: 659.25, dur: 0.45, gap: 0.03, instrument: 'chime' },   // Birth-
-                { freq: 523.25, dur: 0.45, gap: 0.16, instrument: 'chime' },   // -day
-                { freq: 587.33, dur: 0.50, gap: 0.04, instrument: 'trumpet' }, // VI-
-                { freq: 523.25, dur: 1.20, gap: 0.10, instrument: 'trumpet' }  // -HAAN!
+                // Line 4: Hap-py Birth-day VI-HAAN!
+                { freq: 698.46, dur: 0.30, gap: 0.03, swell: false },                        // Hap-
+                { freq: 698.46, dur: 0.20, gap: 0.03, swell: false },                        // -py
+                { freq: 659.25, dur: 0.48, gap: 0.03, swell: false },                        // Birth-
+                { freq: 523.25, dur: 0.48, gap: 0.05, swell: false },                        // -day
+                { freq: 587.33, dur: 0.52, gap: 0.03, swell: true, harmony: [392.00, 698.46] }, // VI-
+                { freq: 523.25, dur: 1.15, gap: 0.10, swell: true, harmony: [392.00, 659.25] }  // -HAAN!
             ];
 
             let currentTime = ctx.currentTime + 0.05;
 
             notes.forEach(note => {
-                if (note.instrument === 'trumpet') {
-                    playTrumpetNote(ctx, note.freq, currentTime, note.dur);
+                if (note.swell) {
+                    // Lead horn opens up brighter and fuller
+                    playHornVoice(ctx, note.freq, currentTime, note.dur, 0.20, 2200);
+                    // Supporting harmony horns join seamlessly in the exact same timbre
+                    note.harmony.forEach(harmFreq => {
+                        playHornVoice(ctx, harmFreq, currentTime, note.dur, 0.10, 1750);
+                    });
 
-                    // Pulse the "Vihaan!" name visually right when the trumpet blasts
+                    // Synced gentle visual swell on "Vihaan!"
                     const delayMs = (currentTime - ctx.currentTime) * 1000;
                     setTimeout(() => {
-                        nameEl.classList.add('trumpet-hit');
+                        nameEl.classList.add('swell');
                     }, delayMs);
                     setTimeout(() => {
-                        nameEl.classList.remove('trumpet-hit');
+                        nameEl.classList.remove('swell');
                     }, delayMs + (note.dur * 1000));
                 } else {
-                    playMusicBoxNote(ctx, note.freq, currentTime, note.dur);
+                    // Solo warm horn for "Happy Birthday"
+                    playHornVoice(ctx, note.freq, currentTime, note.dur, 0.15, 1150);
                 }
 
                 currentTime += note.dur + note.gap;
@@ -302,7 +297,7 @@
             const totalDurationMs = (currentTime - ctx.currentTime) * 1000;
             setTimeout(() => {
                 isPlaying = false;
-                nameEl.classList.remove('trumpet-hit');
+                nameEl.classList.remove('swell');
                 ctx.close();
             }, totalDurationMs);
         }
