@@ -70,6 +70,12 @@
             margin-bottom: 1rem;
             letter-spacing: -2px;
             filter: drop-shadow(0px 4px 8px rgba(255, 65, 108, 0.3));
+            transition: transform 0.18s cubic-bezier(0.175, 0.885, 0.32, 1.275), filter 0.18s ease;
+        }
+
+        .name.trumpet-hit {
+            transform: scale(1.14) rotate(-2deg);
+            filter: drop-shadow(0px 8px 20px rgba(255, 65, 108, 0.75));
         }
 
         p {
@@ -131,7 +137,7 @@
         <div class="card">
             <div class="star">✨</div>
             <h1>Happy Birthday,</h1>
-            <span class="name">Vihaan!</span>
+            <span class="name" id="birthdayName">Vihaan!</span>
             <p>Wishing you a fantastic birthday and a bright year ahead! <br><br>Keep staying curious, working hard, and believing in your potential. Enjoy your special day to the fullest!</p>
             
             <button class="btn" onclick="celebrate()">Launch Celebration 🎉</button>
@@ -141,6 +147,7 @@
     <script>
         // --- 1. 3D Hover Effect for the Card ---
         const container = document.getElementById('cardContainer');
+        const nameEl = document.getElementById('birthdayName');
         
         document.addEventListener('mousemove', (e) => {
             const xAxis = (window.innerWidth / 2 - e.pageX) / 25;
@@ -157,8 +164,76 @@
             container.style.transition = 'none';
         });
 
-        // --- 2. Built-in "Happy Birthday Vihaan" Melody (with prominent "Vi-haan" emphasis) ---
+        // --- 2. Instrument Synthesizers (Soft Music Box vs. Bold Brass Trumpet) ---
         let isPlaying = false;
+
+        function playMusicBoxNote(ctx, freq, startTime, duration) {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, startTime);
+
+            // Soft, gentle chime so the trumpet stands out dramatically
+            gain.gain.setValueAtTime(0.001, startTime);
+            gain.gain.exponentialRampToValueAtTime(0.14, startTime + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+
+            osc.start(startTime);
+            osc.stop(startTime + duration);
+        }
+
+        function playTrumpetNote(ctx, freq, startTime, duration) {
+            // Dual sawtooth oscillators slightly detuned for a bold, realistic brass horn timbre
+            const osc1 = ctx.createOscillator();
+            const osc2 = ctx.createOscillator();
+            osc1.type = 'sawtooth';
+            osc2.type = 'sawtooth';
+            osc1.frequency.setValueAtTime(freq, startTime);
+            osc2.frequency.setValueAtTime(freq * 1.004, startTime); // Subtle brass chorus
+
+            // Brass filter envelope: starts warm and "flares" bright like a trumpet blast
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.Q.setValueAtTime(2.5, startTime);
+            filter.frequency.setValueAtTime(350, startTime);
+            filter.frequency.exponentialRampToValueAtTime(2900, startTime + 0.08);
+            filter.frequency.exponentialRampToValueAtTime(1900, startTime + duration);
+
+            // Subtle vibrato on longer held notes ("-HAAN!")
+            if (duration > 0.6) {
+                const lfo = ctx.createOscillator();
+                const lfoGain = ctx.createGain();
+                lfo.frequency.setValueAtTime(5.5, startTime);
+                lfoGain.gain.setValueAtTime(0, startTime);
+                lfoGain.gain.linearRampToValueAtTime(5, startTime + 0.25); // Vibrato kicks in after attack
+                lfo.connect(lfoGain);
+                lfoGain.connect(osc1.frequency);
+                lfoGain.connect(osc2.frequency);
+                lfo.start(startTime);
+                lfo.stop(startTime + duration);
+            }
+
+            // Punchy brass volume envelope
+            const gain = ctx.createGain();
+            gain.gain.setValueAtTime(0.001, startTime);
+            gain.gain.linearRampToValueAtTime(0.28, startTime + 0.045); // Crisp brass tongue attack
+            gain.gain.setValueAtTime(0.24, startTime + duration - 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+            osc1.connect(filter);
+            osc2.connect(filter);
+            filter.connect(gain);
+            gain.connect(ctx.destination);
+
+            osc1.start(startTime);
+            osc2.start(startTime);
+            osc1.stop(startTime + duration);
+            osc2.stop(startTime + duration);
+        }
 
         function playHappyBirthday() {
             if (isPlaying) return;
@@ -167,81 +242,58 @@
             const AudioContext = window.AudioContext || window.webkitAudioContext;
             const ctx = new AudioContext();
 
-            // accent: true adds a louder chime + octave shimmer specifically on "Vi-haan"
-            // gap: controls the pause AFTER the note
+            // instrument: 'chime' for "Happy Birthday", 'trumpet' for "VI-HAAN!"
             const notes = [
-                // Line 1: Hap-py Birth-day ... VI-HAAN!
-                { freq: 392.00, dur: 0.28, gap: 0.03, accent: false }, // Hap-
-                { freq: 392.00, dur: 0.18, gap: 0.03, accent: false }, // -py
-                { freq: 440.00, dur: 0.45, gap: 0.03, accent: false }, // Birth-
-                { freq: 392.00, dur: 0.45, gap: 0.14, accent: false }, // -day (pause before name)
-                { freq: 523.25, dur: 0.55, gap: 0.04, accent: true  }, // VI-
-                { freq: 493.88, dur: 0.95, gap: 0.18, accent: true  }, // -HAAN!
+                // Line 1: Hap-py Birth-day ... [TRUMPET] VI-HAAN!
+                { freq: 392.00, dur: 0.28, gap: 0.03, instrument: 'chime' },   // Hap-
+                { freq: 392.00, dur: 0.18, gap: 0.03, instrument: 'chime' },   // -py
+                { freq: 440.00, dur: 0.45, gap: 0.03, instrument: 'chime' },   // Birth-
+                { freq: 392.00, dur: 0.45, gap: 0.16, instrument: 'chime' },   // -day
+                { freq: 523.25, dur: 0.50, gap: 0.04, instrument: 'trumpet' }, // VI-
+                { freq: 493.88, dur: 0.95, gap: 0.20, instrument: 'trumpet' }, // -HAAN!
 
-                // Line 2: Hap-py Birth-day ... VI-HAAN!
-                { freq: 392.00, dur: 0.28, gap: 0.03, accent: false }, // Hap-
-                { freq: 392.00, dur: 0.18, gap: 0.03, accent: false }, // -py
-                { freq: 440.00, dur: 0.45, gap: 0.03, accent: false }, // Birth-
-                { freq: 392.00, dur: 0.45, gap: 0.14, accent: false }, // -day (pause before name)
-                { freq: 587.33, dur: 0.55, gap: 0.04, accent: true  }, // VI-
-                { freq: 523.25, dur: 0.95, gap: 0.18, accent: true  }, // -HAAN!
+                // Line 2: Hap-py Birth-day ... [TRUMPET] VI-HAAN!
+                { freq: 392.00, dur: 0.28, gap: 0.03, instrument: 'chime' },   // Hap-
+                { freq: 392.00, dur: 0.18, gap: 0.03, instrument: 'chime' },   // -py
+                { freq: 440.00, dur: 0.45, gap: 0.03, instrument: 'chime' },   // Birth-
+                { freq: 392.00, dur: 0.45, gap: 0.16, instrument: 'chime' },   // -day
+                { freq: 587.33, dur: 0.50, gap: 0.04, instrument: 'trumpet' }, // VI-
+                { freq: 523.25, dur: 0.95, gap: 0.20, instrument: 'trumpet' }, // -HAAN!
 
-                // Line 3: Hap-py Birth-day ... VI-I-HAAN! (Climactic high name)
-                { freq: 392.00, dur: 0.28, gap: 0.03, accent: false }, // Hap-
-                { freq: 392.00, dur: 0.18, gap: 0.03, accent: false }, // -py
-                { freq: 783.99, dur: 0.48, gap: 0.03, accent: false }, // Birth-
-                { freq: 659.25, dur: 0.48, gap: 0.14, accent: false }, // -day (pause before name)
-                { freq: 523.25, dur: 0.42, gap: 0.02, accent: true  }, // VI-
-                { freq: 493.88, dur: 0.42, gap: 0.02, accent: true  }, // -I-
-                { freq: 440.00, dur: 0.95, gap: 0.18, accent: true  }, // -HAAN!
+                // Line 3: Hap-py Birth-day ... [TRUMPET] VI-I-HAAN!
+                { freq: 392.00, dur: 0.28, gap: 0.03, instrument: 'chime' },   // Hap-
+                { freq: 392.00, dur: 0.18, gap: 0.03, instrument: 'chime' },   // -py
+                { freq: 783.99, dur: 0.48, gap: 0.03, instrument: 'chime' },   // Birth-
+                { freq: 659.25, dur: 0.48, gap: 0.16, instrument: 'chime' },   // -day
+                { freq: 523.25, dur: 0.42, gap: 0.03, instrument: 'trumpet' }, // VI-
+                { freq: 493.88, dur: 0.42, gap: 0.03, instrument: 'trumpet' }, // -I-
+                { freq: 440.00, dur: 1.00, gap: 0.20, instrument: 'trumpet' }, // -HAAN!
 
-                // Line 4: Hap-py Birth-day ... VI-HAAN!
-                { freq: 698.46, dur: 0.28, gap: 0.03, accent: false }, // Hap-
-                { freq: 698.46, dur: 0.18, gap: 0.03, accent: false }, // -py
-                { freq: 659.25, dur: 0.45, gap: 0.03, accent: false }, // Birth-
-                { freq: 523.25, dur: 0.45, gap: 0.14, accent: false }, // -day (pause before name)
-                { freq: 587.33, dur: 0.55, gap: 0.04, accent: true  }, // VI-
-                { freq: 523.25, dur: 1.15, gap: 0.10, accent: true  }  // -HAAN!
+                // Line 4: Hap-py Birth-day ... [TRUMPET] VI-HAAN!
+                { freq: 698.46, dur: 0.28, gap: 0.03, instrument: 'chime' },   // Hap-
+                { freq: 698.46, dur: 0.18, gap: 0.03, instrument: 'chime' },   // -py
+                { freq: 659.25, dur: 0.45, gap: 0.03, instrument: 'chime' },   // Birth-
+                { freq: 523.25, dur: 0.45, gap: 0.16, instrument: 'chime' },   // -day
+                { freq: 587.33, dur: 0.50, gap: 0.04, instrument: 'trumpet' }, // VI-
+                { freq: 523.25, dur: 1.20, gap: 0.10, instrument: 'trumpet' }  // -HAAN!
             ];
 
             let currentTime = ctx.currentTime + 0.05;
 
             notes.forEach(note => {
-                // Primary tone
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
+                if (note.instrument === 'trumpet') {
+                    playTrumpetNote(ctx, note.freq, currentTime, note.dur);
 
-                osc.type = 'triangle';
-                osc.frequency.setValueAtTime(note.freq, currentTime);
-
-                const peakGain = note.accent ? 0.38 : 0.20;
-                gain.gain.setValueAtTime(0.001, currentTime);
-                gain.gain.exponentialRampToValueAtTime(peakGain, currentTime + 0.025);
-                gain.gain.exponentialRampToValueAtTime(0.001, currentTime + note.dur);
-
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-
-                osc.start(currentTime);
-                osc.stop(currentTime + note.dur);
-
-                // Extra bell shimmer on "Vi-haan" syllables so the name pops
-                if (note.accent) {
-                    const bellOsc = ctx.createOscillator();
-                    const bellGain = ctx.createGain();
-
-                    bellOsc.type = 'sine';
-                    bellOsc.frequency.setValueAtTime(note.freq * 2, currentTime); // Octave higher
-
-                    bellGain.gain.setValueAtTime(0.001, currentTime);
-                    bellGain.gain.exponentialRampToValueAtTime(0.14, currentTime + 0.02);
-                    bellGain.gain.exponentialRampToValueAtTime(0.001, currentTime + note.dur * 0.85);
-
-                    bellOsc.connect(bellGain);
-                    bellGain.connect(ctx.destination);
-
-                    bellOsc.start(currentTime);
-                    bellOsc.stop(currentTime + note.dur);
+                    // Pulse the "Vihaan!" name visually right when the trumpet blasts
+                    const delayMs = (currentTime - ctx.currentTime) * 1000;
+                    setTimeout(() => {
+                        nameEl.classList.add('trumpet-hit');
+                    }, delayMs);
+                    setTimeout(() => {
+                        nameEl.classList.remove('trumpet-hit');
+                    }, delayMs + (note.dur * 1000));
+                } else {
+                    playMusicBoxNote(ctx, note.freq, currentTime, note.dur);
                 }
 
                 currentTime += note.dur + note.gap;
@@ -250,6 +302,7 @@
             const totalDurationMs = (currentTime - ctx.currentTime) * 1000;
             setTimeout(() => {
                 isPlaying = false;
+                nameEl.classList.remove('trumpet-hit');
                 ctx.close();
             }, totalDurationMs);
         }
