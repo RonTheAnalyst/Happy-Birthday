@@ -20,13 +20,12 @@
             justify-content: center;
             align-items: center;
             min-height: 100vh;
-            /* Animated Gradient Background */
             background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
             background-size: 400% 400%;
             animation: gradientBG 15s ease infinite;
             font-family: 'Poppins', sans-serif;
             overflow: hidden;
-            perspective: 1000px; /* For 3D effect */
+            perspective: 1000px;
         }
 
         @keyframes gradientBG {
@@ -41,7 +40,6 @@
         }
 
         .card {
-            /* Upgraded Glassmorphism */
             background: rgba(255, 255, 255, 0.85);
             backdrop-filter: blur(20px);
             -webkit-backdrop-filter: blur(20px);
@@ -52,7 +50,7 @@
             text-align: center;
             animation: slideUpFade 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
             max-width: 450px;
-            transform: translateZ(30px); /* Pops out from container */
+            transform: translateZ(30px);
         }
 
         h1 {
@@ -63,7 +61,6 @@
         }
 
         .name {
-            /* Gradient Text */
             background: linear-gradient(45deg, var(--primary), var(--secondary), #f953c6);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
@@ -151,7 +148,6 @@
             container.style.transform = `rotateY(${xAxis}deg) rotateX(${yAxis}deg)`;
         });
 
-        // Reset transform when mouse leaves
         document.addEventListener('mouseleave', () => {
             container.style.transform = `rotateY(0deg) rotateX(0deg)`;
             container.style.transition = 'transform 0.5s ease';
@@ -161,7 +157,7 @@
             container.style.transition = 'none';
         });
 
-        // --- 2. Built-in "Happy Birthday Vihaan" Melody (Web Audio API) ---
+        // --- 2. Built-in "Happy Birthday Vihaan" Melody (with prominent "Vi-haan" emphasis) ---
         let isPlaying = false;
 
         function playHappyBirthday() {
@@ -171,52 +167,56 @@
             const AudioContext = window.AudioContext || window.webkitAudioContext;
             const ctx = new AudioContext();
 
+            // accent: true adds a louder chime + octave shimmer specifically on "Vi-haan"
+            // gap: controls the pause AFTER the note
             const notes = [
-                // Hap-py Birth-day Vi-haan
-                { freq: 392.00, dur: 0.30 }, // G4 (Hap-)
-                { freq: 392.00, dur: 0.20 }, // G4 (-py)
-                { freq: 440.00, dur: 0.50 }, // A4 (Birth-)
-                { freq: 392.00, dur: 0.50 }, // G4 (-day)
-                { freq: 523.25, dur: 0.50 }, // C5 (Vi-)
-                { freq: 493.88, dur: 0.90 }, // B4 (-haan)
+                // Line 1: Hap-py Birth-day ... VI-HAAN!
+                { freq: 392.00, dur: 0.28, gap: 0.03, accent: false }, // Hap-
+                { freq: 392.00, dur: 0.18, gap: 0.03, accent: false }, // -py
+                { freq: 440.00, dur: 0.45, gap: 0.03, accent: false }, // Birth-
+                { freq: 392.00, dur: 0.45, gap: 0.14, accent: false }, // -day (pause before name)
+                { freq: 523.25, dur: 0.55, gap: 0.04, accent: true  }, // VI-
+                { freq: 493.88, dur: 0.95, gap: 0.18, accent: true  }, // -HAAN!
 
-                // Hap-py Birth-day Vi-haan
-                { freq: 392.00, dur: 0.30 }, // G4 (Hap-)
-                { freq: 392.00, dur: 0.20 }, // G4 (-py)
-                { freq: 440.00, dur: 0.50 }, // A4 (Birth-)
-                { freq: 392.00, dur: 0.50 }, // G4 (-day)
-                { freq: 587.33, dur: 0.50 }, // D5 (Vi-)
-                { freq: 523.25, dur: 0.90 }, // C5 (-haan)
+                // Line 2: Hap-py Birth-day ... VI-HAAN!
+                { freq: 392.00, dur: 0.28, gap: 0.03, accent: false }, // Hap-
+                { freq: 392.00, dur: 0.18, gap: 0.03, accent: false }, // -py
+                { freq: 440.00, dur: 0.45, gap: 0.03, accent: false }, // Birth-
+                { freq: 392.00, dur: 0.45, gap: 0.14, accent: false }, // -day (pause before name)
+                { freq: 587.33, dur: 0.55, gap: 0.04, accent: true  }, // VI-
+                { freq: 523.25, dur: 0.95, gap: 0.18, accent: true  }, // -HAAN!
 
-                // Hap-py Birth-day dear Vi-haan (climactic high phrase)
-                { freq: 392.00, dur: 0.30 }, // G4 (Hap-)
-                { freq: 392.00, dur: 0.20 }, // G4 (-py)
-                { freq: 783.99, dur: 0.50 }, // G5 (Birth-)
-                { freq: 659.25, dur: 0.50 }, // E5 (-day)
-                { freq: 523.25, dur: 0.45 }, // C5 (dear)
-                { freq: 493.88, dur: 0.45 }, // B4 (Vi-)
-                { freq: 440.00, dur: 0.85 }, // A4 (-haan)
+                // Line 3: Hap-py Birth-day ... VI-I-HAAN! (Climactic high name)
+                { freq: 392.00, dur: 0.28, gap: 0.03, accent: false }, // Hap-
+                { freq: 392.00, dur: 0.18, gap: 0.03, accent: false }, // -py
+                { freq: 783.99, dur: 0.48, gap: 0.03, accent: false }, // Birth-
+                { freq: 659.25, dur: 0.48, gap: 0.14, accent: false }, // -day (pause before name)
+                { freq: 523.25, dur: 0.42, gap: 0.02, accent: true  }, // VI-
+                { freq: 493.88, dur: 0.42, gap: 0.02, accent: true  }, // -I-
+                { freq: 440.00, dur: 0.95, gap: 0.18, accent: true  }, // -HAAN!
 
-                // Hap-py Birth-day Vi-haan
-                { freq: 698.46, dur: 0.30 }, // F5 (Hap-)
-                { freq: 698.46, dur: 0.20 }, // F5 (-py)
-                { freq: 659.25, dur: 0.50 }, // E5 (Birth-)
-                { freq: 523.25, dur: 0.50 }, // C5 (-day)
-                { freq: 587.33, dur: 0.50 }, // D5 (Vi-)
-                { freq: 523.25, dur: 1.00 }  // C5 (-haan)
+                // Line 4: Hap-py Birth-day ... VI-HAAN!
+                { freq: 698.46, dur: 0.28, gap: 0.03, accent: false }, // Hap-
+                { freq: 698.46, dur: 0.18, gap: 0.03, accent: false }, // -py
+                { freq: 659.25, dur: 0.45, gap: 0.03, accent: false }, // Birth-
+                { freq: 523.25, dur: 0.45, gap: 0.14, accent: false }, // -day (pause before name)
+                { freq: 587.33, dur: 0.55, gap: 0.04, accent: true  }, // VI-
+                { freq: 523.25, dur: 1.15, gap: 0.10, accent: true  }  // -HAAN!
             ];
 
             let currentTime = ctx.currentTime + 0.05;
 
             notes.forEach(note => {
+                // Primary tone
                 const osc = ctx.createOscillator();
                 const gain = ctx.createGain();
 
-                osc.type = 'triangle'; // Warm music-box tone
+                osc.type = 'triangle';
                 osc.frequency.setValueAtTime(note.freq, currentTime);
 
+                const peakGain = note.accent ? 0.38 : 0.20;
                 gain.gain.setValueAtTime(0.001, currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.25, currentTime + 0.03);
+                gain.gain.exponentialRampToValueAtTime(peakGain, currentTime + 0.025);
                 gain.gain.exponentialRampToValueAtTime(0.001, currentTime + note.dur);
 
                 osc.connect(gain);
@@ -225,7 +225,26 @@
                 osc.start(currentTime);
                 osc.stop(currentTime + note.dur);
 
-                currentTime += note.dur + 0.04;
+                // Extra bell shimmer on "Vi-haan" syllables so the name pops
+                if (note.accent) {
+                    const bellOsc = ctx.createOscillator();
+                    const bellGain = ctx.createGain();
+
+                    bellOsc.type = 'sine';
+                    bellOsc.frequency.setValueAtTime(note.freq * 2, currentTime); // Octave higher
+
+                    bellGain.gain.setValueAtTime(0.001, currentTime);
+                    bellGain.gain.exponentialRampToValueAtTime(0.14, currentTime + 0.02);
+                    bellGain.gain.exponentialRampToValueAtTime(0.001, currentTime + note.dur * 0.85);
+
+                    bellOsc.connect(bellGain);
+                    bellGain.connect(ctx.destination);
+
+                    bellOsc.start(currentTime);
+                    bellOsc.stop(currentTime + note.dur);
+                }
+
+                currentTime += note.dur + note.gap;
             });
 
             const totalDurationMs = (currentTime - ctx.currentTime) * 1000;
@@ -256,7 +275,6 @@
 
                 const particleCount = 50 * (timeLeft / duration);
                 
-                // Fire from multiple random locations
                 confetti(Object.assign({}, defaults, { 
                     particleCount, 
                     origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 },
@@ -270,7 +288,6 @@
             }, 250);
         }
 
-        // Trigger a small pop on load
         window.onload = () => {
             setTimeout(() => {
                 confetti({
